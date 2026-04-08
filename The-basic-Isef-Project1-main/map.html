@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>خريطة الطقس</title>
+  <link rel="icon" type="image/png" href="https://static01.nyt.com/images/2014/12/11/technology/personaltech/11machin-illo/11machin-illo-articleLarge-v3.jpg?quality=75&auto=webp&disable=upscale">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"/>
+  <style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: "Poppins", sans-serif;
+  background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+  min-height: 100vh;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ===== TOPBAR ===== */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 24px;
+  background: rgba(0,0,0,0.4);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  z-index: 1000;
+  flex-wrap: wrap;
+}
+.topbar-title {
+  font-size: 19px; font-weight: 700;
+  background: linear-gradient(135deg, #4facfe, #00f2fe);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  white-space: nowrap;
+}
+.search-bar { display: flex; gap: 8px; margin-right: auto; flex: 1; max-width: 400px; }
+.search-bar input {
+  flex: 1; padding: 9px 14px; border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.15); outline: none;
+  background: rgba(255,255,255,0.1); color: #fff;
+  font-size: 14px; font-family: "Poppins", sans-serif; transition: 0.3s;
+}
+.search-bar input::placeholder { color: rgba(255,255,255,0.5); }
+.search-bar input:focus { background: rgba(255,255,255,0.18); border-color: #4facfe; }
+.search-bar button {
+  padding: 9px 18px; border: none; border-radius: 10px;
+  background: linear-gradient(135deg, #4facfe, #00f2fe);
+  color: #003344; font-weight: 700; font-size: 14px;
+  font-family: "Poppins", sans-serif; cursor: pointer; transition: 0.3s; white-space: nowrap;
+}
+.search-bar button:hover { opacity: 0.85; transform: translateY(-1px); }
+.gps-topbtn {
+  padding: 9px 16px; border: 1px solid rgba(79,172,254,0.5); border-radius: 10px;
+  background: rgba(79,172,254,0.1); color: #4facfe; font-size: 13px;
+  font-family: "Poppins", sans-serif; cursor: pointer; transition: 0.3s; white-space: nowrap;
+}
+.gps-topbtn:hover { background: rgba(79,172,254,0.2); }
+
+/* COMPARE BUTTON */
+.compare-topbtn {
+  padding: 9px 16px; border: 1px solid rgba(255,165,0,0.5); border-radius: 10px;
+  background: rgba(255,165,0,0.1); color: #ffaa00; font-size: 13px;
+  font-family: "Poppins", sans-serif; cursor: pointer; transition: 0.3s; white-space: nowrap;
+}
+.compare-topbtn:hover { background: rgba(255,165,0,0.2); }
+.compare-topbtn.active {
+  background: rgba(255,165,0,0.25); border-color: #ffaa00; font-weight: 700;
+}
+
+.back-btn {
+  text-decoration: none; color: rgba(255,255,255,0.6); font-size: 13px;
+  padding: 9px 14px; border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 10px; transition: 0.3s; white-space: nowrap;
+}
+.back-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
+
+/* ===== LAYOUT ===== */
+.layout { display: flex; flex: 1; overflow: hidden; height: calc(100vh - 65px); }
+#map { flex: 1; z-index: 1; }
+
+/* ===== SIDE PANEL ===== */
+.side-panel {
+  width: 330px; min-width: 330px;
+  background: rgba(0,0,0,0.55); backdrop-filter: blur(20px);
+  border-right: 1px solid rgba(255,255,255,0.08);
+  display: flex; flex-direction: column; overflow-y: auto; z-index: 2;
+}
+.panel-section { padding: 20px; border-bottom: 1px solid rgba(255,255,255,0.07); }
+.panel-label {
+  font-size: 10px; color: rgba(255,255,255,0.35);
+  text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 14px;
+}
+
+/* WEATHER CARD */
+.weather-card {
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 16px; padding: 18px; animation: fadeIn 0.4s ease;
+}
+.wc-city { font-size: 20px; font-weight: 700; margin-bottom: 2px; }
+.wc-country { font-size: 12px; color: rgba(255,255,255,0.45); margin-bottom: 14px; }
+.wc-main { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.wc-temp {
+  font-size: 52px; font-weight: 700; line-height: 1;
+  background: linear-gradient(135deg, #4facfe, #00f2fe);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.wc-emoji { font-size: 42px; }
+.wc-desc { font-size: 14px; color: rgba(255,255,255,0.6); margin-bottom: 14px; }
+.wc-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.wc-stat {
+  background: rgba(255,255,255,0.05); border-radius: 10px;
+  padding: 10px 12px; border: 0.5px solid rgba(255,255,255,0.08);
+}
+.wc-stat-label { font-size: 10px; color: rgba(255,255,255,0.35); margin-bottom: 3px; }
+.wc-stat-val { font-size: 16px; font-weight: 600; color: #fff; }
+
+/* ===== COMPARE PANEL ===== */
+.compare-panel {
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,165,0,0.2);
+  border-radius: 16px; padding: 16px; animation: fadeIn 0.4s ease;
+}
+.compare-instructions {
+  font-size: 12px; color: rgba(255,255,255,0.5); text-align: center;
+  padding: 10px 0; line-height: 1.6;
+}
+.compare-slots { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+
+.compare-slot {
+  border-radius: 12px; padding: 12px 14px;
+  border: 1.5px dashed rgba(255,255,255,0.15);
+  min-height: 56px; display: flex; align-items: center;
+  gap: 10px; transition: all 0.3s; position: relative;
+}
+.compare-slot.slot-a { border-color: rgba(79,172,254,0.4); }
+.compare-slot.slot-b { border-color: rgba(255,107,107,0.4); }
+.compare-slot.filled { border-style: solid; background: rgba(255,255,255,0.04); }
+
+.slot-badge {
+  font-size: 10px; font-weight: 700; padding: 2px 8px;
+  border-radius: 20px; white-space: nowrap; flex-shrink: 0;
+}
+.slot-a .slot-badge { background: rgba(79,172,254,0.2); color: #4facfe; }
+.slot-b .slot-badge { background: rgba(255,107,107,0.2); color: #ff6b6b; }
+
+.slot-info { flex: 1; min-width: 0; }
+.slot-city { font-size: 14px; font-weight: 600; color: #fff; }
+.slot-temp { font-size: 20px; font-weight: 700; }
+.slot-a .slot-temp { color: #4facfe; }
+.slot-b .slot-temp { color: #ff6b6b; }
+.slot-desc { font-size: 11px; color: rgba(255,255,255,0.4); margin-top: 1px; }
+
+.slot-empty { font-size: 12px; color: rgba(255,255,255,0.3); }
+
+.slot-clear {
+  background: none; border: none; color: rgba(255,255,255,0.3);
+  font-size: 16px; cursor: pointer; padding: 4px; line-height: 1;
+  transition: color 0.2s; flex-shrink: 0;
+}
+.slot-clear:hover { color: #ff6b6b; }
+
+/* COMPARE RESULT TABLE */
+.compare-result {
+  margin-top: 4px; animation: fadeIn 0.4s ease;
+}
+.compare-title {
+  font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.5);
+  text-align: center; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px;
+}
+.compare-row {
+  display: grid; grid-template-columns: 1fr auto 1fr;
+  align-items: center; gap: 6px; margin-bottom: 8px;
+}
+.compare-val {
+  font-size: 13px; font-weight: 600; padding: 7px 10px;
+  border-radius: 8px; text-align: center;
+}
+.compare-val.win-a { background: rgba(79,172,254,0.15); color: #4facfe; }
+.compare-val.win-b { background: rgba(255,107,107,0.15); color: #ff6b6b; }
+.compare-val.tie   { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.6); }
+.compare-key {
+  font-size: 10px; color: rgba(255,255,255,0.35); text-align: center;
+  white-space: nowrap;
+}
+.compare-winner-bar {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 10px; border-radius: 12px; margin-top: 10px;
+  background: rgba(255,255,255,0.05); font-size: 13px; font-weight: 600;
+}
+
+/* CITIES LIST */
+.cities-list { display: flex; flex-direction: column; gap: 8px; }
+.city-chip {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px; background: rgba(255,255,255,0.05);
+  border: 0.5px solid rgba(255,255,255,0.08); border-radius: 12px;
+  cursor: pointer; transition: all 0.2s; font-size: 13px;
+}
+.city-chip:hover {
+  background: rgba(79,172,254,0.12); border-color: rgba(79,172,254,0.3);
+  transform: translateX(-3px);
+}
+.city-chip-name { color: rgba(255,255,255,0.85); font-weight: 500; }
+.city-chip-temp { color: #4facfe; font-weight: 700; font-size: 14px; }
+.city-chip-desc { color: rgba(255,255,255,0.4); font-size: 11px; margin-top: 1px; }
+
+/* HINTS */
+.compare-hint {
+  display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  background: rgba(255,165,0,0.9); color: #000; font-weight: 700;
+  padding: 10px 20px; border-radius: 20px; font-size: 13px;
+  z-index: 9999; white-space: nowrap; animation: fadeIn 0.3s ease;
+}
+.compare-hint.show { display: block; }
+
+/* PLACEHOLDER / LOADING */
+.panel-placeholder {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; padding: 40px 20px; gap: 10px;
+  color: rgba(255,255,255,0.3); text-align: center;
+}
+.panel-placeholder-icon { font-size: 40px; opacity: 0.4; }
+.panel-placeholder p { font-size: 13px; }
+.loading-card {
+  display: flex; align-items: center; gap: 12px;
+  padding: 20px; color: rgba(255,255,255,0.5); font-size: 14px;
+}
+.spinner {
+  width: 18px; height: 18px;
+  border: 2px solid rgba(255,255,255,0.2); border-top-color: #4facfe;
+  border-radius: 50%; animation: spin 0.8s linear infinite; flex-shrink: 0;
+}
+@keyframes spin   { to { transform: rotate(360deg); } }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* LEAFLET */
+.leaflet-popup-content-wrapper {
+  background: rgba(15,12,41,0.95) !important; backdrop-filter: blur(16px);
+  border: 1px solid rgba(79,172,254,0.3) !important; border-radius: 14px !important;
+  color: #fff !important; box-shadow: 0 8px 32px rgba(0,0,0,0.5) !important;
+}
+.leaflet-popup-tip { background: rgba(15,12,41,0.95) !important; }
+.leaflet-popup-content { margin: 14px 18px !important; }
+.popup-city  { font-size: 16px; font-weight: 700; margin-bottom: 2px; }
+.popup-temp  { font-size: 28px; font-weight: 700; color: #4facfe; }
+.popup-desc  { font-size: 12px; color: rgba(255,255,255,0.55); margin-bottom: 10px; }
+.popup-grid  { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.popup-stat  { background: rgba(255,255,255,0.05); border-radius: 8px; padding: 7px 10px; }
+.popup-slabel { font-size: 10px; color: rgba(255,255,255,0.35); }
+.popup-sval  { font-size: 13px; font-weight: 600; color: #fff; }
+
+/* RESPONSIVE */
+@media (max-width: 700px) {
+  .layout { flex-direction: column-reverse; height: auto; }
+  #map { height: 50vh; }
+  .side-panel { width: 100%; min-width: unset; height: auto; max-height: 50vh; }
+  .topbar { padding: 12px 14px; gap: 8px; }
+  .search-bar { max-width: 100%; }
+}
+  </style>
+</head>
+<body>
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <span class="topbar-title">🗺️ خريطة الطقس</span>
+    <div class="search-bar">
+      <input type="text" id="mapSearchInput" placeholder="ابحث عن مدينة...">
+      <button id="mapSearchBtn">🔍 بحث</button>
+    </div>
+    <button class="gps-topbtn" id="mapGpsBtn">📍 موقعي</button>
+    <button class="compare-topbtn" id="compareToggleBtn">⚖️ مقارنة</button>
+    <a class="back-btn" href="app.html">← رجوع</a>
+  </div>
+
+  <!-- COMPARE HINT -->
+  <div class="compare-hint" id="compareHint">اضغط على الخريطة لاختيار المدينة الأولى</div>
+
+  <!-- LAYOUT -->
+  <div class="layout">
+
+    <!-- SIDE PANEL -->
+    <div class="side-panel">
+
+      <!-- NORMAL MODE: CURRENT WEATHER -->
+      <div class="panel-section" id="normalPanel">
+        <div class="panel-label">الطقس الحالي</div>
+        <div id="currentWeatherPanel">
+          <div class="panel-placeholder">
+            <div class="panel-placeholder-icon">🌍</div>
+            <p>اضغط على الخريطة أو ابحث عن مدينة</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- COMPARE MODE -->
+      <div class="panel-section" id="comparePanel" style="display:none;">
+        <div class="panel-label">⚖️ مقارنة بين مدينتين</div>
+        <div class="compare-panel">
+          <div class="compare-instructions" id="compareInstructions">
+            اضغط على <strong style="color:#ffaa00;">⚖️ مقارنة</strong> ثم اختر مدينتين من الخريطة أو من المدن السريعة
+          </div>
+          <div class="compare-slots">
+            <!-- SLOT A -->
+            <div class="compare-slot slot-a" id="slotA">
+              <span class="slot-badge">المدينة أ</span>
+              <div class="slot-info">
+                <div class="slot-empty">اضغط على الخريطة لاختيار مدينة</div>
+              </div>
+            </div>
+            <!-- SLOT B -->
+            <div class="compare-slot slot-b" id="slotB">
+              <span class="slot-badge">المدينة ب</span>
+              <div class="slot-info">
+                <div class="slot-empty">اضغط على الخريطة لاختيار مدينة</div>
+              </div>
+            </div>
+          </div>
+          <!-- RESULT -->
+          <div id="compareResult"></div>
+        </div>
+      </div>
+
+      <!-- QUICK CITIES -->
+      <div class="panel-section">
+        <div class="panel-label">مدن سريعة</div>
+        <div class="cities-list" id="citiesList"></div>
+      </div>
+
+    </div>
+
+    <!-- MAP -->
+    <div id="map"></div>
+
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module" src="map.js"></script>
+</body>
+</html>

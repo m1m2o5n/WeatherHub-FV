@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WeatherHub</title>
+  <link rel="icon" type="image/png" href="https://static01.nyt.com/images/2014/12/11/technology/personaltech/11machin-illo/11machin-illo-articleLarge-v3.jpg?quality=75&auto=webp&disable=upscale">
+  <style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --primary: #4facfe;
+  --secondary: #00f2fe;
+  --glass: rgba(255,255,255,0.08);
+  --glass-strong: rgba(255,255,255,0.15);
+  --text-main: #ffffff;
+  --text-muted: rgba(255,255,255,0.6);
+  --border: rgba(255,255,255,0.15);
+  --radius-lg: 24px;
+  --radius-md: 16px;
+  --radius-sm: 10px;
+  --shadow: 0 10px 40px rgba(0,0,0,0.3);
+}
+
+body {
+  font-family: "Poppins", sans-serif;
+  background: linear-gradient(135deg, #0f172a, #1e293b);
+  color: var(--text-main);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 20px;
+  transition: background 2s ease;
+}
+
+a {
+  color: white; text-decoration: none;
+  border: 1px solid var(--border);
+  padding: 10px 16px; border-radius: var(--radius-sm); transition: 0.3s;
+}
+a:hover { background: var(--primary); border-color: var(--primary); }
+
+.glass {
+  background: var(--glass); backdrop-filter: blur(14px);
+  border: 1px solid var(--border); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+
+/* ===== CANVAS ===== */
+#weatherCanvas {
+  position: fixed; top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none; z-index: 0;
+}
+body > * { position: relative; z-index: 1; }
+
+/* ===== HOUSE ===== */
+.house { width: 100%; max-width: 600px; padding: 25px; margin-bottom: 25px; }
+.house-header { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+.house-title { font-weight: 600; font-size: 18px; }
+.house-location-tag {
+  margin-left: auto; font-size: 12px; color: var(--text-muted);
+  background: rgba(255,255,255,0.05); padding: 4px 10px; border-radius: 20px;
+}
+.house-stats-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 15px; margin-bottom: 15px; }
+.house-stat-card {
+  padding: 18px; border-radius: var(--radius-md);
+  background: rgba(255,255,255,0.05); border: 1px solid var(--border); transition: 0.3s;
+}
+.house-stat-card:hover { transform: translateY(-4px); }
+.house-stat-label { font-size: 12px; color: var(--text-muted); }
+.house-stat-value { font-size: 32px; font-weight: 700; margin-top: 5px; }
+.house-stat-desc  { font-size: 13px; color: var(--text-muted); }
+.house-mini-grid  { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+.house-mini {
+  padding: 12px; border-radius: var(--radius-md);
+  background: rgba(255,255,255,0.04); text-align: center;
+}
+.house-mini-label { font-size: 11px; color: var(--text-muted); }
+.house-mini-val   { font-size: 18px; font-weight: 600; }
+.house-mini-val.blue   { color: #4facfe; }
+.house-mini-val.teal   { color: #00f2fe; }
+.house-mini-val.purple { color: #a855f7; }
+
+.gps-btn {
+  margin-top: 15px; width: 100%; padding: 14px;
+  border: none; border-radius: var(--radius-md);
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  color: #002233; font-weight: bold; font-family: "Poppins", sans-serif;
+  cursor: pointer; transition: 0.3s;
+}
+.gps-btn:hover { transform: translateY(-2px); opacity: 0.9; }
+
+.pulse-dot {
+  width: 12px; height: 12px; background: #22c55e;
+  border-radius: 50%; animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%,100% { opacity:1; transform:scale(1); }
+  50%      { opacity:0.5; transform:scale(1.2); }
+}
+
+/* ===== FORECAST ===== */
+.forecast-section { width: 100%; max-width: 1100px; }
+.forecast-header  { display: flex; align-items: center; gap: 15px; margin-bottom: 20px; }
+.forecast-header h2 { font-size: 22px; }
+.forecast-search  { margin-left: auto; display: flex; gap: 10px; }
+
+input {
+  padding: 10px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,0.08); color: white;
+  font-family: "Poppins", sans-serif;
+}
+input:focus { outline: none; border-color: var(--primary); }
+
+button {
+  padding: 10px 20px; border-radius: var(--radius-sm); border: none;
+  background: linear-gradient(135deg, #ff9a00, #ff6a00);
+  color: white; cursor: pointer; transition: 0.3s;
+  font-family: "Poppins", sans-serif;
+}
+button:hover { transform: translateY(-2px); }
+
+.forecast-layout { display: flex; border-radius: var(--radius-lg); overflow: hidden; }
+.forecast-sidebar { width: 200px; background: rgba(0,0,0,0.3); padding: 20px; }
+.nav-btn {
+  width: 100%; padding: 12px; margin-bottom: 10px;
+  border-radius: var(--radius-md); background: transparent; border: none;
+  color: var(--text-muted); cursor: pointer; text-align: left;
+  font-family: "Poppins", sans-serif;
+}
+.nav-btn.active, .nav-btn:hover { background: var(--glass-strong); color: white; }
+.forecast-main { flex: 1; padding: 20px; }
+.sidebar-label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 15px; }
+.nav-icon { margin-right: 8px; font-size: 16px; }
+
+.f-table-wrap { overflow: hidden; border-radius: var(--radius-md); border: 1px solid var(--border); }
+table { width: 100%; border-collapse: collapse; }
+thead { background: rgba(0,0,0,0.3); }
+th, td { padding: 12px; text-align: left; }
+tbody tr { border-top: 1px solid rgba(255,255,255,0.05); }
+tbody tr:hover { background: rgba(255,255,255,0.05); }
+
+.temp-hot  { color: #f87171; }
+.temp-warm { color: #fbbf24; }
+.temp-cool { color: #60a5fa; }
+.temp-cold { color: #0ea5e9; }
+.day-header { background: rgba(255,255,255,0.05); font-weight: 600; color: var(--primary); }
+.badge { background: rgba(255,255,255,0.15); padding: 3px 8px; border-radius: 12px; font-size: 11px; margin-left: 5px; }
+
+.f-section-title    { font-size: 20px; font-weight: 600; margin-bottom: 8px; }
+.f-section-subtitle { color: var(--text-muted); font-size: 14px; margin-bottom: 20px; }
+.f-placeholder, .f-loading { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+.f-placeholder-icon { font-size: 64px; margin-bottom: 16px; opacity: 0.5; }
+.spinner {
+  width: 40px; height: 40px;
+  border: 4px solid var(--glass); border-top: 4px solid var(--primary);
+  border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 16px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 768px) {
+  .forecast-layout { flex-direction: column; }
+  .forecast-sidebar { width: 100%; display: flex; justify-content: space-around; }
+}
+  </style>
+</head>
+<body>
+
+  <!-- CANVAS للخلفية -->
+  <canvas id="weatherCanvas"></canvas>
+
+  <h1 style="text-align:center; margin-bottom: 20px;">⛅ WeatherHub</h1>
+
+  <!-- ===== MY LOCATION ===== -->
+  <section class="house glass">
+    <div class="house-header">
+      <div class="pulse-dot"></div>
+      <span class="house-title">🏠 موقعي الحالي</span>
+      <span class="house-location-tag" id="houseLocationTag">جاري التحديد...</span>
+    </div>
+    <div class="house-stats-grid">
+      <div class="house-stat-card">
+        <div class="house-stat-label">درجة الحرارة</div>
+        <div class="house-stat-value" id="houseTemp">--<span class="house-stat-unit">°C</span></div>
+        <div class="house-stat-desc" id="houseFeelsLike">--°C</div>
+      </div>
+      <div class="house-stat-card">
+        <div class="house-stat-label">الطقس</div>
+        <div class="house-stat-value" style="font-size:17px;padding-top:4px;" id="houseDesc">--</div>
+        <div class="house-stat-desc" id="houseVisibility">رؤية: --</div>
+      </div>
+    </div>
+    <div class="house-mini-grid">
+      <div class="house-mini">
+        <div class="house-mini-label">الرطوبة</div>
+        <div class="house-mini-val blue" id="houseHumidity">--%</div>
+      </div>
+      <div class="house-mini">
+        <div class="house-mini-label">الرياح</div>
+        <div class="house-mini-val teal" id="houseWind">-- m/s</div>
+      </div>
+      <div class="house-mini">
+        <div class="house-mini-label">الضغط</div>
+        <div class="house-mini-val purple" id="housePressure">-- hPa</div>
+      </div>
+    </div>
+    <button class="gps-btn" id="gpsBtn">📍 تحديد موقعي والحصول على الطقس</button>
+    <div class="glass" id="aiAdviceBox" style="margin-top:15px;padding:15px;">
+      <div style="font-weight:600;margin-bottom:6px;">🤖 التوصية الذكية</div>
+      <div id="aiAdviceText" style="color:var(--text-muted);">اضغط على الزر أعلاه لتحليل الطقس</div>
+    </div>
+    <div id="houseStatus" style="margin-top:8px;font-size:13px;text-align:center;"></div>
+  </section>
+
+  <!-- ===== FORECAST ===== -->
+  <div class="forecast-section">
+    <div class="forecast-header">
+      <h2>📊 التوقعات التفصيلية</h2>
+      <div class="forecast-search">
+        <input type="text" id="forecastInput" placeholder="ادخل اسم المدينة">
+        <button id="forecastSearchBtn">ابحث</button>
+      </div>
+    </div>
+    <div class="forecast-layout glass">
+      <nav class="forecast-sidebar">
+        <span class="sidebar-label">العرض</span>
+        <button class="nav-btn active" id="btnHourly">
+          <span class="nav-icon">🕐</span>كل ساعة
+        </button>
+        <button class="nav-btn" id="btnDaily">
+          <span class="nav-icon">📅</span>يومي
+        </button>
+      </nav>
+      <div class="forecast-main" id="forecastMain">
+        <div class="f-placeholder">
+          <div class="f-placeholder-icon">🌍</div>
+          <p>ابحث عن مدينة لعرض التوقعات</p>
+        </div>
+      </div>
+    </div>
+    <br><br>
+    <a href="map.html">🗺️ خريطة الطقس</a>
+  </div>
+
+  <script>
+  // ===== API KEY =====
+  const apiKey = "5559cf41152a0a98168aaf2240a76c59";
+
+  // ===== EMOJI =====
+  function getWeatherEmoji(id) {
+    if (id >= 200 && id < 300) return "⛈️";
+    if (id >= 300 && id < 400) return "🌦️";
+    if (id >= 500 && id < 600) return "🌧️";
+    if (id >= 600 && id < 700) return "❄️";
+    if (id >= 700 && id < 800) return "🌫️";
+    if (id === 800)             return "☀️";
+    if (id === 801)             return "🌤️";
+    if (id >= 802 && id <= 804) return "☁️";
+    return "🌡️";
+  }
+
+  // ===== AI ADVICE =====
+  function generateAIAdvice(d) {
+    const temp = d.main.temp, id = d.weather[0].id,
+          hum  = d.main.humidity, wind = d.wind.speed;
+    let advice = "☁️ الطقس مستقر ويمكن الخروج بشكل طبيعي.", mood = "neutral";
+    if      (id >= 200 && id < 600) { advice = "🌧️ الطقس ممطر، يُنصح بحمل مظلة وتجنب الخروج غير الضروري."; mood = "bad"; }
+    else if (temp < 10)              { advice = "❄️ الطقس شديد البرودة، يُنصح بارتداء ملابس ثقيلة."; mood = "bad"; }
+    else if (temp > 35)              { advice = "🔥 الطقس شديد الحرارة، يُفضل البقاء في مكان بارد وشرب الماء بكثرة."; mood = "bad"; }
+    else if (id >= 700 && id < 800)  { advice = "🌫️ توجد شبورة أو غبار، يُنصح بالحذر خاصة أثناء القيادة."; mood = "warn"; }
+    else if (wind > 10)              { advice = "💨 الرياح قوية، يُفضل تقليل الأنشطة الخارجية."; mood = "warn"; }
+    else if (temp >= 20 && temp <= 30){ advice = "🌤️ الطقس معتدل ومناسب للخروج أو ممارسة الأنشطة الخارجية."; mood = "good"; }
+    if (hum > 80) advice += " مع ملاحظة أن نسبة الرطوبة مرتفعة.";
+    return { advice, mood };
+  }
+
+  // ===== GPS WEATHER =====
+  async function fetchMyLocationWeather() {
+    const btn    = document.getElementById("gpsBtn");
+    const status = document.getElementById("houseStatus");
+    if (!navigator.geolocation) { status.textContent = "⚠️ المتصفح لا يدعم تحديد الموقع"; return; }
+    btn.disabled = true;
+    btn.textContent = "⏳ جاري تحديد موقعك...";
+    status.textContent = "";
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const { latitude: lat, longitude: lon } = pos.coords;
+        try {
+          const res = await fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric&lang=ar`);
+          const d   = await res.json();
+          if (d.cod !== 200) throw new Error(d.message);
+
+          // Update UI
+          document.getElementById("houseLocationTag").textContent =
+            `${d.name || "موقعك"}${d.sys?.country ? ", " + d.sys.country : ""} · تحديث تلقائي`;
+          document.getElementById("houseTemp").innerHTML =
+            `${Math.round(d.main.temp)}<span class="house-stat-unit">°C</span>`;
+          document.getElementById("houseFeelsLike").textContent =
+            `يشعر كـ ${Math.round(d.main.feels_like)}°C`;
+          document.getElementById("houseDesc").textContent =
+            `${getWeatherEmoji(d.weather[0].id)} ${d.weather[0].description}`;
+          document.getElementById("houseVisibility").textContent =
+            `رؤية: ${d.visibility ? (d.visibility/1000).toFixed(1) + " كم" : "غير متاح"}`;
+          document.getElementById("houseHumidity").textContent  = d.main.humidity + "%";
+          document.getElementById("houseWind").textContent      = d.wind.speed.toFixed(1) + " m/s";
+          document.getElementById("housePressure").textContent  = d.main.pressure + " hPa";
+
+          // AI Advice
+          const ai  = generateAIAdvice(d);
+          const box = document.getElementById("aiAdviceBox");
+          document.getElementById("aiAdviceText").textContent = ai.advice;
+          box.style.borderLeft  = "4px solid";
+          box.style.borderColor = ai.mood === "good" ? "#22c55e" : ai.mood === "warn" ? "#facc15" : ai.mood === "bad" ? "#ef4444" : "var(--border)";
+
+          // ✅ تغيير الخلفية — هنا بالظبط بعد ما البيانات اتجبت
+          applyWeatherTheme(d.weather[0].id, d.main.temp);
+
+          status.textContent = "✅ تم تحديث الطقس بنجاح";
+          btn.textContent    = "🔄 تحديث";
+          btn.disabled       = false;
+
+        } catch(e) {
+          status.textContent = "❌ فشل في جلب بيانات الطقس";
+          btn.textContent    = "📍 تحديد موقعي والحصول على الطقس";
+          btn.disabled       = false;
+        }
+      },
+      (err) => {
+        const msgs = {1:"❌ تم رفض إذن الموقع",2:"❌ تعذّر تحديد الموقع",3:"❌ انتهت مهلة تحديد الموقع"};
+        status.textContent = msgs[err.code] || "❌ خطأ غير معروف";
+        btn.textContent    = "📍 تحديد موقعي والحصول على الطقس";
+        btn.disabled       = false;
+      },
+      { timeout: 10000, enableHighAccuracy: true, maximumAge: 60000 }
+    );
+  }
+
+  document.getElementById("gpsBtn").addEventListener("click", fetchMyLocationWeather);
+
+  // ===== FORECAST =====
+  let forecastView = "hourly", forecastData = null, forecastCity = "";
+  const forecastMain      = document.getElementById("forecastMain");
+  const forecastInput     = document.getElementById("forecastInput");
+  const forecastSearchBtn = document.getElementById("forecastSearchBtn");
+  const btnHourly         = document.getElementById("btnHourly");
+  const btnDaily          = document.getElementById("btnDaily");
+
+  btnHourly.addEventListener("click", () => switchForecastView("hourly"));
+  btnDaily.addEventListener("click",  () => switchForecastView("daily"));
+  forecastSearchBtn.addEventListener("click", () => { const c = forecastInput.value.trim(); if(c) fetchForecastData(c); });
+  forecastInput.addEventListener("keydown", e => { if(e.key==="Enter") forecastSearchBtn.click(); });
+
+  function switchForecastView(view) {
+    forecastView = view;
+    btnHourly.classList.toggle("active", view==="hourly");
+    btnDaily.classList.toggle("active",  view==="daily");
+    if (forecastData) renderForecastView();
+  }
+
+  async function fetchForecastData(city) {
+    forecastMain.innerHTML = `<div class="f-loading"><div class="spinner"></div> جاري جلب البيانات...</div>`;
+    try {
+      const res  = await fetch(`https://api.openweathermap.org/data/2.5/forecast?q=${encodeURIComponent(city)}&appid=${apiKey}&units=metric&lang=ar`);
+      const data = await res.json();
+      if (data.cod === "404") { forecastMain.innerHTML = `<div class="f-placeholder"><div class="f-placeholder-icon">⚠️</div><p>المدينة غير موجودة</p></div>`; return; }
+      forecastData = data; forecastCity = city;
+      renderForecastView();
+    } catch { forecastMain.innerHTML = `<div class="f-placeholder"><div class="f-placeholder-icon">❌</div><p>حدث خطأ</p></div>`; }
+  }
+
+  function renderForecastView() {
+    if (forecastView === "hourly") renderHourlyTable();
+    else renderDailyTable();
+  }
+
+  function renderHourlyTable() {
+    const list = forecastData.list;
+    forecastMain.innerHTML = `
+      <div class="f-section-title">🕐 التوقعات كل 3 ساعات</div>
+      <div class="f-section-subtitle">${forecastCity} — ${list.length} موعد قادم</div>
+      <div class="f-table-wrap"><table>
+        <thead><tr><th>الوقت</th><th>الطقس</th><th>🌡️ الحرارة</th><th>💧 الرطوبة</th><th>💨 الرياح</th><th>🔵 الضغط</th><th>🌧️ المطر</th></tr></thead>
+        <tbody id="fHourlyBody"></tbody>
+      </table></div>`;
+    const tbody = document.getElementById("fHourlyBody");
+    let lastDay = "";
+    list.forEach(item => {
+      const dt      = new Date(item.dt * 1000);
+      const dayName = dt.toLocaleDateString("ar-EG", {weekday:"long",month:"short",day:"numeric"});
+      const time    = dt.toLocaleTimeString("ar-EG", {hour:"2-digit",minute:"2-digit"});
+      const temp    = Math.round(item.main.temp);
+      const rain    = Math.round((item.pop||0)*100);
+      if (dayName !== lastDay) {
+        lastDay = dayName;
+        const sep = document.createElement("tr");
+        sep.className = "day-header";
+        sep.innerHTML = `<td colspan="7">📅 ${dayName}</td>`;
+        tbody.appendChild(sep);
+      }
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><strong>${time}</strong></td>
+        <td>${getWeatherEmoji(item.weather[0].id)} <span class="badge">${item.weather[0].description}</span></td>
+        <td class="${fTempClass(temp)}"><strong>${temp}°C</strong></td>
+        <td>${item.main.humidity}%</td>
+        <td>${item.wind.speed.toFixed(1)} m/s</td>
+        <td>${item.main.pressure} hPa</td>
+        <td>${fRainBar(rain)}</td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderDailyTable() {
+    const days = {};
+    forecastData.list.forEach(item => {
+      const date = item.dt_txt.split(" ")[0];
+      if (!days[date]) days[date] = [];
+      days[date].push(item);
+    });
+    forecastMain.innerHTML = `
+      <div class="f-section-title">📅 التوقعات اليومية</div>
+      <div class="f-section-subtitle">${forecastCity} — ${Object.keys(days).length} أيام قادمة</div>
+      <div class="f-table-wrap"><table>
+        <thead><tr><th>اليوم</th><th>التاريخ</th><th>الطقس</th><th>🌡️ متوسط</th><th>🔺 أعلى</th><th>🔻 أدنى</th><th>💧 الرطوبة</th><th>💨 الرياح</th><th>🔵 الضغط</th><th>🌧️ المطر</th></tr></thead>
+        <tbody id="fDailyBody"></tbody>
+      </table></div>`;
+    const tbody = document.getElementById("fDailyBody");
+    Object.entries(days).forEach(([dateStr, items]) => {
+      const dt       = new Date(dateStr);
+      const dayName  = dt.toLocaleDateString("ar-EG", {weekday:"long"});
+      const dateDisp = dt.toLocaleDateString("ar-EG", {month:"long",day:"numeric"});
+      const mid      = items.find(i => i.dt_txt.includes("12:00:00")) || items[0];
+      const temps    = items.map(i => i.main.temp);
+      const maxT     = Math.round(Math.max(...temps));
+      const minT     = Math.round(Math.min(...temps));
+      const avgT     = Math.round(temps.reduce((a,b)=>a+b,0)/temps.length);
+      const avgHum   = Math.round(items.reduce((a,i)=>a+i.main.humidity,0)/items.length);
+      const avgWind  = (items.reduce((a,i)=>a+i.wind.speed,0)/items.length).toFixed(1);
+      const avgPres  = Math.round(items.reduce((a,i)=>a+i.main.pressure,0)/items.length);
+      const maxRain  = Math.round(Math.max(...items.map(i=>(i.pop||0)*100)));
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><strong>${dayName}</strong></td>
+        <td style="color:rgba(255,255,255,0.55);">${dateDisp}</td>
+        <td>${getWeatherEmoji(mid.weather[0].id)} <span class="badge">${mid.weather[0].description}</span></td>
+        <td class="${fTempClass(avgT)}"><strong>${avgT}°C</strong></td>
+        <td class="temp-hot">${maxT}°C</td>
+        <td class="temp-cool">${minT}°C</td>
+        <td>${avgHum}%</td>
+        <td>${avgWind} m/s</td>
+        <td>${avgPres} hPa</td>
+        <td>${fRainBar(maxRain)}</td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function fTempClass(t) {
+    if (t >= 35) return "temp-hot";
+    if (t >= 20) return "temp-warm";
+    if (t >= 10) return "temp-cool";
+    return "temp-cold";
+  }
+
+  function fRainBar(pct) {
+    const color = pct > 60 ? "#4facfe" : pct > 30 ? "#ffcc00" : "rgba(255,255,255,0.35)";
+    return `<div style="display:flex;align-items:center;gap:7px;">
+      <div style="width:50px;height:5px;background:rgba(255,255,255,0.12);border-radius:4px;overflow:hidden;">
+        <div style="width:${pct}%;height:100%;background:${color};border-radius:4px;"></div>
+      </div>
+      <span style="font-size:11px;">${pct}%</span>
+    </div>`;
+  }
+
+  // =============================================
+  // ===== ANIMATED WEATHER BACKGROUND =====
+  // =============================================
+  const weatherCanvas = document.getElementById("weatherCanvas");
+  const wCtx          = weatherCanvas.getContext("2d");
+  let particles        = [];
+  let animationId      = null;
+  let currentWeatherType = null;
+
+  function resizeCanvas() {
+    weatherCanvas.width  = window.innerWidth;
+    weatherCanvas.height = window.innerHeight;
+  }
+  resizeCanvas();
+  window.addEventListener("resize", () => { resizeCanvas(); });
+
+  function getWeatherTheme(id, temp) {
+    if (id >= 200 && id < 300) return "stormy";
+    if (id >= 300 && id < 600) return "rainy";
+    if (id >= 600 && id < 700) return "snowy";
+    if (id >= 700 && id < 800) return "foggy";
+    if (id === 800) return temp >= 38 ? "hot" : "sunny";
+    if (id >= 801 && id <= 804) return "cloudy";
+    if (temp <= 5) return "cold";
+    return "cloudy";
+  }
+
+  const themeBgs = {
+    sunny:  "linear-gradient(135deg, #92400e, #f97316, #fbbf24)",
+    cloudy: "linear-gradient(135deg, #1e293b, #374151, #4b5563)",
+    rainy:  "linear-gradient(135deg, #0f172a, #1e3a5f, #1e40af)",
+    stormy: "linear-gradient(135deg, #0a0a0a, #1a1a2e, #16213e)",
+    snowy:  "linear-gradient(135deg, #0c4a6e, #0369a1, #7dd3fc)",
+    foggy:  "linear-gradient(135deg, #374151, #6b7280, #9ca3af)",
+    hot:    "linear-gradient(135deg, #7f1d1d, #b91c1c, #f97316)",
+    cold:   "linear-gradient(135deg, #0c4a6e, #0369a1, #7dd3fc)",
+  };
+
+  function applyWeatherTheme(id, temp) {
+    const theme = getWeatherTheme(id, temp);
+    if (theme === currentWeatherType) return;
+    currentWeatherType = theme;
+    document.body.style.background = themeBgs[theme];
+    if (animationId) cancelAnimationFrame(animationId);
+    particles = [];
+    createParticles(theme);
+    animateParticles(theme);
+  }
+
+  function createParticles(type) {
+    const count = { rain:180, storm:200, snow:120, sunny:8, cloudy:15, foggy:20, hot:25, cold:100 }[type] || 30;
+    for (let i = 0; i < count; i++) particles.push(makeParticle(type, true));
+  }
+
+  function makeParticle(type, random = false) {
+    const W = weatherCanvas.width, H = weatherCanvas.height;
+    switch(type) {
+      case "rain": case "storm":
+        return { x: Math.random()*W, y: random ? Math.random()*H : -10,
+          len: type==="storm" ? Math.random()*25+15 : Math.random()*15+8,
+          speed: type==="storm" ? Math.random()*18+14 : Math.random()*10+8,
+          opacity: Math.random()*0.5+0.3, angle: type==="storm" ? 0.4 : 0.2 };
+      case "snow": case "cold":
+        return { x: Math.random()*W, y: random ? Math.random()*H : -10,
+          r: Math.random()*4+2, speed: Math.random()*1.5+0.5,
+          drift: (Math.random()-0.5)*0.8, opacity: Math.random()*0.7+0.3,
+          wobble: Math.random()*Math.PI*2 };
+      case "sunny":
+        return { x: W*0.15, y: H*0.12, angle: Math.random()*Math.PI*2,
+          len: Math.random()*80+60, speed: Math.random()*0.008+0.003,
+          opacity: Math.random()*0.15+0.05 };
+      case "hot":
+        return { x: Math.random()*W, y: H+Math.random()*50,
+          r: Math.random()*3+1, speed: -(Math.random()*1.5+0.5),
+          drift: (Math.random()-0.5)*0.5, opacity: Math.random()*0.3+0.1,
+          wobble: Math.random()*Math.PI*2 };
+      case "cloudy": case "foggy":
+        return { x: random ? Math.random()*W : W+200,
+          y: Math.random()*H*0.6, r: Math.random()*80+40,
+          speed: -(Math.random()*0.3+0.1),
+          opacity: type==="foggy" ? Math.random()*0.12+0.06 : Math.random()*0.08+0.03 };
+      default:
+        return { x: Math.random()*W, y: Math.random()*H };
+    }
+  }
+
+  function animateParticles(type) {
+    const W = weatherCanvas.width, H = weatherCanvas.height;
+    wCtx.clearRect(0, 0, W, H);
+    particles.forEach(p => {
+      switch(type) {
+        case "rain": case "storm": {
+          wCtx.save();
+          wCtx.strokeStyle = type==="storm" ? `rgba(150,200,255,${p.opacity})` : `rgba(180,220,255,${p.opacity})`;
+          wCtx.lineWidth = type==="storm" ? 1.5 : 1;
+          wCtx.beginPath();
+          wCtx.moveTo(p.x, p.y);
+          wCtx.lineTo(p.x + p.len*p.angle, p.y + p.len);
+          wCtx.stroke(); wCtx.restore();
+          p.y += p.speed; p.x += p.speed*p.angle;
+          if (p.y > H+20) Object.assign(p, makeParticle(type));
+          if (type==="storm" && Math.random()<0.0005) {
+            wCtx.fillStyle="rgba(255,255,255,0.06)"; wCtx.fillRect(0,0,W,H);
+          }
+          break;
+        }
+        case "snow": case "cold": {
+          p.wobble += 0.02;
+          p.x += Math.sin(p.wobble)*p.drift + p.drift;
+          p.y += p.speed;
+          wCtx.beginPath(); wCtx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+          wCtx.fillStyle = `rgba(255,255,255,${p.opacity})`; wCtx.fill();
+          if (p.y > H+10) Object.assign(p, makeParticle(type));
+          break;
+        }
+        case "sunny": {
+          p.angle += p.speed;
+          wCtx.save();
+          wCtx.strokeStyle = `rgba(255,220,100,${p.opacity})`;
+          wCtx.lineWidth = 2; wCtx.beginPath();
+          wCtx.moveTo(p.x, p.y);
+          wCtx.lineTo(p.x + Math.cos(p.angle)*p.len, p.y + Math.sin(p.angle)*p.len);
+          wCtx.stroke(); wCtx.restore();
+          break;
+        }
+        case "hot": {
+          p.wobble += 0.03;
+          p.x += Math.sin(p.wobble)*0.8 + p.drift;
+          p.y += p.speed;
+          wCtx.beginPath(); wCtx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+          wCtx.fillStyle = `rgba(255,100,50,${p.opacity})`; wCtx.fill();
+          if (p.y < -10) Object.assign(p, makeParticle(type));
+          break;
+        }
+        case "cloudy": case "foggy": {
+          p.x += p.speed;
+          wCtx.beginPath(); wCtx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+          wCtx.fillStyle = `rgba(255,255,255,${p.opacity})`; wCtx.fill();
+          if (p.x < -p.r*2) Object.assign(p, { ...makeParticle(type), x: W+p.r });
+          break;
+        }
+      }
+    });
+    animationId = requestAnimationFrame(() => animateParticles(type));
+  }
+  </script>
+
+</body>
+</html>

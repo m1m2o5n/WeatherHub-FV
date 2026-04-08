@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WeatherHub</title>
+    <link rel="icon" type="image/png" href="https://static01.nyt.com/images/2014/12/11/technology/personaltech/11machin-illo/11machin-illo-articleLarge-v3.jpg?quality=75&auto=webp&disable=upscale">
+
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background: #f5f7fa;
+    }
+
+    header {
+      background-color: #fff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+      padding: 15px 30px;
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: fixed;
+      z-index: 100;
+    }
+
+    .logo {
+      font-size: 22px;
+      font-weight: bold;
+      color: #0078ff;
+    }
+
+    nav ul {
+      list-style: none;
+      display: flex;
+      gap: 20px;
+    }
+
+    nav a {
+      text-decoration: none;
+      color: #333;
+      font-weight: 500;
+      transition: color 0.3s;
+    }
+
+    nav a:hover {
+      color: #0078ff;
+    }
+
+    @media (max-width: 600px) {
+      nav ul {
+        display: none;
+      }
+      .btn {
+        padding: 8px 12px;
+      }
+    }
+       
+    .hero {
+      text-align: center;
+      padding: 80px 20px;
+      background: linear-gradient(to right, #0078ff, #00bfff);
+      color: #fff;
+      height: 67vh;
+    }
+
+    .hero h1 {
+      font-size: 36px;
+      margin-bottom: 15px;
+    }
+
+    .hero p {
+      font-size: 18px;
+      margin-bottom: 25px;
+      line-height: 1.6;
+    }
+
+    .hero a {
+      background-color: #fff;
+      color: #0078ff;
+      text-decoration: none;
+      padding: 10px 25px;
+      border-radius: 8px;
+      font-weight: bold;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    .hero a:hover {
+      background-color: #005fcc;
+      color: #fff;
+    }
+
+    @media (max-width: 600px) {
+      nav ul {
+        display: none;
+      }
+
+      .hero h1 {
+        font-size: 28px;
+      }
+
+      .hero p {
+        font-size: 16px;
+      }
+    }
+    .about {
+        width: 80%;
+        margin: auto;
+        text-align: center;
+        min-height: 400px;
+    }
+    .about img {
+        width: 32%;
+        border-radius: 22%;
+    }
+    .about h2 {
+        color: #0078ff;
+        font-size: 36px;
+        margin-bottom: 15px;
+        font-family: verdana;
+        font-weight: bold;
+    }
+    .about p {
+        font-size: 20px;
+        color: #1255a3;
+
+    }
+ .services {
+    padding: 60px 20px;
+    text-align: center;
+    background: #f8f9fb;
+  }
+
+  .services h2 {
+    font-size: 30px;
+    color: #0078ff;
+    margin-bottom: 10px;
+  }
+
+  .services p {
+    color: #555;
+    font-size: 16px;
+    margin-bottom: 40px;
+  }
+
+  .services-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 25px;
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+
+  .card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 25px 15px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    transition: transform 0.3s, box-shadow 0.3s;
+  }
+
+  .card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 6px 18px rgba(0, 120, 255, 0.2);
+  }
+
+  .card img {
+    width: 60px;
+    height: 60px;
+    margin-bottom: 15px;
+  }
+
+  .card h3 {
+    font-size: 18px;
+    color: #0078ff;
+    margin-bottom: 10px;
+  }
+
+  .card p {
+    font-size: 14px;
+    color: #555;
+    line-height: 1.6;
+  }
+    .footer {
+    background-color: #0a0a23;
+    color: #fff;
+    padding: 50px 20px 20px;
+    text-align: center;
+  }
+
+  .footer-content {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-around;
+    gap: 30px;
+    margin-bottom: 30px;
+  }
+
+  .footer h3,
+  .footer h4 {
+    color: #00bfff;
+    margin-bottom: 10px;
+  }
+
+  .footer p {
+    color: #ddd;
+    line-height: 1.6;
+    font-size: 14px;
+  }
+
+  .footer ul {
+    list-style: none;
+    padding: 0;
+  }
+
+  .footer ul li {
+    margin: 6px 0;
+  }
+
+  .footer a {
+    color: #fff;
+    text-decoration: none;
+    transition: color 0.3s;
+    font-size: 14px;
+  }
+
+  .footer a:hover {
+    color: #00bfff;
+  }
+
+  .footer-bottom {
+    border-top: 1px solid #222;
+    padding-top: 15px;
+    font-size: 13px;
+    color: #aaa;
+  }
+
+  @media (max-width: 700px) {
+    .footer-content {
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+  }
+
+
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="logo">الطقس الذكي</div>
+
+    <nav>
+      <ul>
+        <li><a href="#home">الرئيسية</a></li>
+        <li><a href="#service">الخدمات</a></li>
+        <li><a href="#about">من نحن</a></li>
+        <li><a href="#contact">تواصل</a></li>
+      </ul>
+    </nav>
+
+  </header>
+
+  <hr>
+
+    <section class="hero">
+    <h1 id="home">مرحبًا بك في طقس ذكي ☀️</h1>
+    <p>
+      موقع "طقس ذكي" يساعدك على معرفة حالة الطقس في مدينتك بدقة وسهولة.<br />
+      احصل على توقعات فورية بالحرارة والرطوبة وسرعة الرياح.
+    </p>
+    <a href="app.html">ابدأ الآن</a>
+  </section>
+  <hr>
+  <br>
+  <section class="about" >
+    <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTJv5hiUeVlQ9tbXFyhO6wP7el4T4CuWodXgA&s">
+    <br>
+    <br>
+    <h2 id="about">عن تطبيق الطقس الذكي</h2>
+    <br>
+    <p>تطبيق طقس ذكي هو منصة حديثة لمعرفة حالة الطقس بدقة وسهولة في أي وقت ومن أي مكان  وتوقع درجات الحراره للفتره القادمه  </p>
+  </section>
+
+  <br>
+
+  <section class="services" id="service">
+  <h2>خدماتنا 🌦️</h2>
+  <p>نوفر لك أفضل الأدوات لمعرفة حالة الطقس بدقة وسهولة في أي وقت وأي مكان.</p>
+
+  <div class="services-container">
+    <div class="card">
+      <img src="https://cdn-icons-png.flaticon.com/512/869/869869.png" alt="طقس">
+      <h3>حالة الطقس</h3>
+      <p>معرفة حالة الطقس ودرجة الحرارة الحالية في مدينتك لحظة بلحظة.</p>
+    </div>
+
+    <div class="card">
+      <img src="https://cdn-icons-png.flaticon.com/512/1163/1163624.png" alt="تنبؤ">
+      <h3>تنبؤ بالفترة القادمة</h3>
+      <p>احصل على توقعات الطقس للأيام القادمة بسهولة ودقة عالية.</p>
+    </div>
+
+    <div class="card">
+      <img src="https://cdn-icons-png.flaticon.com/512/2930/2930125.png" alt="رياح">
+      <h3>الرطوبة وسرعة الرياح</h3>
+      <p>عرض تفصيلي لنسبة الرطوبة وسرعة الرياح في منطقتك.</p>
+    </div>
+
+    <div class="card">
+      <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" alt="واجهة">
+      <h3>واجهة سهلة الاستخدام</h3>
+      <p>تصميم بسيط وواضح يجعل تجربة المستخدم سهلة وممتعة.</p>
+    </div>
+  </div>
+</section>
+  <hr>
+
+
+<footer class="footer">
+  <div class="footer-content">
+    <div class="footer-about">
+      <h3>طقس ذكي ☀️</h3>
+      <p>منصتك الذكية لمعرفة حالة الطقس بدقة وسهولة في أي مكان وزمان.</p>
+    </div>
+
+    <div class="footer-links">
+      <h4>روابط سريعة</h4>
+      <ul>
+        <li><a href="#home">الرئيسية</a></li>
+        <li><a href="#service">الخدمات</a></li>
+        <li><a href="#about">عن الموقع</a></li>
+        <li><a href="#contact">تواصل معنا</a></li>
+      </ul>
+    </div>
+
+    <div class="footer-social">
+      <h4>تابعنا</h4>
+      <ul>
+        <li><a href="#"> فيسبوك</a></li>
+        <li><a href="#"> تويتر</a></li>
+        <li><a href="#"> إنستجرام</a></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="footer-bottom">
+    <p>© 2025 جميع الحقوق محفوظة لموقع <strong>طقس ذكي</strong>.</p>
+  </div>
+</footer>
+
+  
+</body>
+</html>
+
